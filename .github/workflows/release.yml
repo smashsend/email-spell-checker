@@ -1,0 +1,66 @@
+# Publishes @zootools/email-spell-checker to npm from CI, with no npm token.
+#
+# Auth is npm Trusted Publishing (OIDC). npm adds a provenance attestation
+# automatically, so each release links back to this workflow and commit.
+#
+# How to release:
+#   1. Bump "version" in package.json on main (e.g. 1.13.1) and merge.
+#   2. git tag v1.13.1 && git push origin v1.13.1
+#   3. Approve the "npm-publish" environment deployment in the Actions tab.
+#
+# One-time setup: see docs/RELEASING.md.
+name: release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Protected environment: add yourself as a required reviewer so every
+    # publish needs a manual click, even if a tag is pushed by mistake.
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write # OIDC token for npm trusted publishing + provenance
+    steps:
+      # Actions pinned by commit SHA (tags can be moved; SHAs can't).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Check npm supports trusted publishing (>= 11.5.1)
+        run: |
+          npm --version
+          node -e "const [a,b,c]=process.argv[1].split('.').map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error('npm >= 11.5.1 required'); process.exit(1) }" "$(npm --version)"
+
+      - name: Check tag matches package.json version
+        run: |
+          PKG_VERSION="v$(node -p "require('./package.json').version")"
+          if [ "$PKG_VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json $PKG_VERSION"
+            exit 1
+          fi
+
+      # --ignore-scripts: no dependency install hooks run in the publish job.
+      - run: npm ci --ignore-scripts
+      - run: npm audit signatures
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      # No NODE_AUTH_TOKEN on purpose: authentication is the OIDC identity.
+      - run: npm publish --access public
