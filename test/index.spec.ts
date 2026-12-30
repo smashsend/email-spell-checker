@@ -476,3 +476,55 @@ describe('untrusted input hardening', () => {
     expect(run({ email: `${local}@gmial.com` })?.domain).toBe('gmail.com');
   });
 });
+
+describe('real providers and country endings', () => {
+  it.each([
+    'a@gmx.net',
+    'a@libero.it',
+    'a@sapo.pt',
+    'a@list.ru',
+    'a@fastmail.fm',
+    'a@abv.bg',
+    'a@hanmail.net',
+  ])('does not correct real provider %s', email => {
+    expect(run({ email })).toBeUndefined();
+  });
+
+  it.each([
+    'a@uol.com.br',
+    'a@bol.com.br',
+    'a@terra.com.br',
+    'a@ig.com.br',
+    'a@hotmail.com.br',
+    'a@outlook.com.br',
+    'a@yahoo.com.br',
+    'a@yahoo.co.in',
+    'a@yahoo.co.id',
+    'a@yahoo.com.mx',
+    'a@live.com.pt',
+    'a@hotmail.co.th',
+    'a@docomo.ne.jp',
+    'a@iitb.ac.in',
+  ])('does not correct address ending %s', email => {
+    expect(run({ email })).toBeUndefined();
+  });
+
+  it('exports the new endings', () => {
+    expect(POPULAR_TLDS).toEqual(
+      expect.arrayContaining(['com.br', 'co.in', 'com.pt'])
+    );
+  });
+
+  it.each([
+    ['a@gmial.com', 'a@gmail.com'],
+    ['a@hotmial.com', 'a@hotmail.com'],
+    ['a@gmail.con', 'a@gmail.com'],
+    ['a@yahoo.con', 'a@yahoo.com'],
+    ['a@yahoo.com.brr', 'a@yahoo.com.br'],
+    ['a@hotmial.com.br', 'a@hotmail.com.br'],
+    ['a@yahooo.co.in', 'a@yahoo.co.in'],
+    ['a@uol.cm.br', 'a@uol.com.br'],
+  ])('still corrects the typo %s', (email, full) => {
+    expect(run({ email })?.full).toBe(full);
+  });
+});
