@@ -99,6 +99,19 @@ const POPULAR_TLDS = [
   'hu',
   'uk',
   'sk',
+  'com.br',
+  'co.in',
+  'co.id',
+  'com.mx',
+  'com.ar',
+  'com.vn',
+  'com.ph',
+  'co.za',
+  'co.th',
+  'ac.in',
+  'ne.jp',
+  'pt',
+  'com.pt',
   // Country specific popular domains
   'ar',
   'cf',
@@ -159,7 +172,16 @@ const POPULAR_TLDS = [
  * but they are not offered as suggestions either, because their short names
  * are too close to many unrelated domains (e.g. mask.io -> mail.io).
  */
-const KNOWN_UNSUGGESTED_DOMAINS = ['mail.com'];
+const KNOWN_UNSUGGESTED_DOMAINS = [
+  'mail.com',
+  'gmx.net',
+  'libero.it',
+  'sapo.pt',
+  'list.ru',
+  'fastmail.fm',
+  'abv.bg',
+  'hanmail.net',
+];
 
 /***
  * Default second-level domains (the part before the TLD). They match any TLD,
